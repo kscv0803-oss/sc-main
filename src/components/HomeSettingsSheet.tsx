@@ -245,11 +245,31 @@ export default function HomeSettingsSheet({ onClose }: { onClose: () => void }) 
             onChange={(checked) => update({ quoteTranslation: checked })}
           />
           <SwitchRow
+            label="배지 보이기"
+            description="아이콘 오른쪽 위에 빨간 숫자(알림 개수)를 보여줘요."
+            checked={settings.badgesVisible}
+            onChange={(checked) => update({ badgesVisible: checked })}
+          />
+          <SwitchRow
             label="오늘의 정보 보이기"
             description="일출·일몰, 달 모양, 올해 진행률이에요."
             checked={settings.infoVisible}
             onChange={(checked) => update({ infoVisible: checked })}
           />
+        </Section>
+
+        <Section title="앱 아이콘">
+          <p className="text-xs text-slate-500 dark:text-white/60">
+            홈 화면에서 아이콘을 길게 누르면 끌어서 순서를 바꿀 수 있어요.
+          </p>
+          <button
+            type="button"
+            disabled={settings.iconOrder.length === 0}
+            onClick={() => update({ iconOrder: [] })}
+            className="h-11 touch-manipulation rounded-xl bg-slate-900/8 px-4 text-[15px] font-medium transition active:scale-[0.98] enabled:hover:bg-slate-900/12 disabled:opacity-50 dark:bg-white/10 dark:enabled:hover:bg-white/15"
+          >
+            {settings.iconOrder.length === 0 ? '지금은 기본 순서예요' : '아이콘 순서 초기화'}
+          </button>
         </Section>
 
         <p className="mt-auto text-xs text-slate-500 dark:text-white/50">설정은 이 기기에 저장돼요.</p>

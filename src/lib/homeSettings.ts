@@ -17,6 +17,10 @@ export interface HomeSettings {
   quoteTranslation: boolean
   /** 오늘의 정보(일출·일몰, 달, 올해 진행률) 보이기 */
   infoVisible: boolean
+  /** 앱 아이콘 순서(서비스 id 목록). 비어 있으면 기본 순서 */
+  iconOrder: string[]
+  /** 아이콘 빨간 숫자 배지 보이기 */
+  badgesVisible: boolean
 }
 
 export const DEFAULT_SETTINGS: HomeSettings = {
@@ -26,6 +30,8 @@ export const DEFAULT_SETTINGS: HomeSettings = {
   quoteVisible: true,
   quoteTranslation: true,
   infoVisible: true,
+  iconOrder: [],
+  badgesVisible: true,
 }
 
 const CLOCK_STYLES: ClockStyle[] = ['digital', 'analog', 'calendar']
@@ -49,6 +55,10 @@ export function parseSettings(raw: string | null): HomeSettings {
       quoteVisible: bool(data?.quoteVisible, DEFAULT_SETTINGS.quoteVisible),
       quoteTranslation: bool(data?.quoteTranslation, DEFAULT_SETTINGS.quoteTranslation),
       infoVisible: bool(data?.infoVisible, DEFAULT_SETTINGS.infoVisible),
+      iconOrder: Array.isArray(data?.iconOrder)
+        ? data.iconOrder.filter((id): id is string => typeof id === 'string')
+        : DEFAULT_SETTINGS.iconOrder,
+      badgesVisible: bool(data?.badgesVisible, DEFAULT_SETTINGS.badgesVisible),
     }
   } catch {
     return DEFAULT_SETTINGS

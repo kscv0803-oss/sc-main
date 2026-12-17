@@ -1,8 +1,9 @@
-import AppIcon from "@/components/AppIcon";
 import AuthProvider from "@/components/AuthProvider";
 import Backdrop from "@/components/Backdrop";
 import Clock from "@/components/Clock";
 import DailyQuote from "@/components/DailyQuote";
+import IconEditDone from "@/components/IconEditDone";
+import IconGrid from "@/components/IconGrid";
 import ProfileButton from "@/components/ProfileButton";
 import SettingsButton from "@/components/SettingsButton";
 import SummaryWidget from "@/components/SummaryWidget";
@@ -10,7 +11,6 @@ import ThemeToggle from "@/components/ThemeToggle";
 import TodayInfo from "@/components/TodayInfo";
 import WeatherEffects from "@/components/WeatherEffects";
 import WeatherWidget from "@/components/WeatherWidget";
-import { services } from "@/data/services";
 
 export default function Home() {
   return (
@@ -24,6 +24,7 @@ export default function Home() {
         <h1 className="sr-only">SC</h1>
 
         <div className="flex items-center justify-end gap-2">
+          <IconEditDone />
           <ProfileButton />
           <SettingsButton />
           <ThemeToggle />
@@ -37,12 +38,7 @@ export default function Home() {
           <TodayInfo />
           <SummaryWidget />
 
-          {/* 한 줄 4칸, 줄에 4개보다 적으면 가운데로 모인다 */}
-          <div className="mt-2 flex flex-wrap justify-center gap-x-1 gap-y-7 md:gap-x-2">
-            {services.map((service, index) => (
-              <AppIcon key={service.id} service={service} delayMs={160 + index * 80} />
-            ))}
-          </div>
+          <IconGrid />
         </div>
       </main>
     </AuthProvider>
