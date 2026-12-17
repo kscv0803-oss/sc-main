@@ -57,11 +57,17 @@ export default function Clock() {
   return (
     <section
       aria-label="현재 시각"
-      className={`text-slate-900 transition-opacity duration-500 dark:text-white ${ready ? 'opacity-100' : 'opacity-0'}`}
+      className={`text-center text-slate-900 transition-opacity duration-500 dark:text-white ${ready ? 'opacity-100' : 'opacity-0'}`}
     >
-      <p className="text-[84px] font-light leading-none tracking-tight tabular-nums">{time}</p>
-      <p className="mt-2 text-lg font-medium text-slate-700 dark:text-white/80">{date}</p>
-      <p className="mt-1 text-base text-slate-600 dark:text-white/70">{greeting}</p>
+      <p className="text-[92px] font-light leading-none tracking-tight tabular-nums md:text-[128px]">
+        {time}
+      </p>
+      <p className="mt-4 text-[19px] font-semibold text-slate-700 dark:text-white/80 md:mt-5 md:text-[23px]">
+        {date}
+      </p>
+      <p className="mt-2.5 text-[17px] text-slate-600 dark:text-white/70 md:mt-3 md:text-xl">
+        {greeting}
+      </p>
     </section>
   )
 }

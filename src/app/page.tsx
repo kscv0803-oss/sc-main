@@ -11,8 +11,9 @@ export default function Home() {
     <>
       <Backdrop />
 
-      {/* pb-44: 아래 독(Dock)에 아이콘이 가려지지 않게 비워두는 공간 */}
-      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pb-44 pt-5">
+      {/* pt: 노치/상태 표시줄(안전 영역) 아래로 내리고 2rem 더 띄워서 맨 위 버튼이 잘리지 않게 함
+          pb-44: 아래 독(Dock)에 아이콘이 가려지지 않게 비워두는 공간 */}
+      <main className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pb-44 pt-[calc(env(safe-area-inset-top)+2rem)]">
         <h1 className="sr-only">SC</h1>
 
         <div className="flex justify-end">

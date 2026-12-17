@@ -46,9 +46,9 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 
-  /* 홈 화면 앱(전체 화면)에서 노치·상태 표시줄·하단 홈 바에 내용이 가려지지 않게 한다.
+  /* 홈 화면 앱(전체 화면)에서 노치·하단 홈 바에 내용이 가려지지 않게 한다.
+     (위쪽 안전 영역은 page.tsx 의 main 위쪽 여백에서 함께 처리한다.)
      일반 브라우저에서는 이 값들이 0이라 기존 화면에는 영향이 없다. */
-  padding-top: env(safe-area-inset-top);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
