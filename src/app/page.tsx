@@ -23,7 +23,8 @@ export default function Home() {
         <Clock />
         <WeatherWidget />
 
-        <div className="mt-2 grid grid-cols-4 gap-x-2 gap-y-7">
+        {/* 한 줄 4칸, 줄에 4개보다 적으면 가운데로 모인다 */}
+        <div className="mt-2 flex flex-wrap justify-center gap-x-1 gap-y-7 md:gap-x-2">
           {services.map((service, index) => (
             <AppIcon key={service.id} service={service} delayMs={160 + index * 80} />
           ))}

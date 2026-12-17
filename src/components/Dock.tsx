@@ -12,7 +12,7 @@ export default function Dock() {
     >
       <div className="glass anim-rise pointer-events-auto flex items-center gap-6 rounded-[28px] px-6 py-3" style={{ animationDelay: '420ms' }}>
         {dockServices.map((service) => (
-          <AppIcon key={service.id} service={service} showLabel={false} />
+          <AppIcon key={service.id} service={service} size="dock" />
         ))}
       </div>
     </nav>
