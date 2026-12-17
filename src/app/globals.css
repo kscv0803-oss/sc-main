@@ -1,22 +1,35 @@
 @import "tailwindcss";
 
-/* 라이트/다크 모드를 <html class="dark">로 직접 전환하기 위한 커스텀 변형 */
-@custom-variant dark (&:where(.dark, .dark *));
+/* "어두운 배경일 때" 변형(dark:). <html class="tone-dark"> 는 background.ts 가 정한다:
+   다크 모드이거나, 고른 배경이 어두우면 붙는다 → 밝은 배경은 진한 글자, 어두운 배경은 흰 글자.
+   (<html class="dark"> 는 사용자가 고른 다크 모드 스위치 상태 그대로다.) */
+@custom-variant dark (&:where(.tone-dark, .tone-dark *));
+
+/* 배경색 변수. 색 값을 '색'으로 등록해 두면 바뀔 때 1~2초에 걸쳐 부드럽게 섞인다.
+   실제 값은 첫 화면 전에 background.ts 의 스크립트가 <html> 에 넣는다(아래는 스크립트가 없을 때의 기본 하늘색). */
+@property --c1 { syntax: "<color>"; inherits: true; initial-value: #cfe8ff; }
+@property --c2 { syntax: "<color>"; inherits: true; initial-value: #dfe3ff; }
+@property --c3 { syntax: "<color>"; inherits: true; initial-value: #eadcff; }
+@property --o1 { syntax: "<color>"; inherits: true; initial-value: rgba(255, 170, 220, 0.55); }
+@property --o2 { syntax: "<color>"; inherits: true; initial-value: rgba(110, 190, 255, 0.6); }
+@property --o3 { syntax: "<color>"; inherits: true; initial-value: rgba(170, 140, 255, 0.5); }
 
 :root {
   --background: #ffffff;
   --foreground: #171717;
 
-  /* 홈 화면 배경: 연한 하늘색 → 연보라 그라데이션과 흐린 빛 번짐 3개 */
-  --bg-grad: linear-gradient(160deg, #cfe8ff 0%, #dfe3ff 52%, #eadcff 100%);
-  --orb-1: rgba(255, 170, 220, 0.55);
-  --orb-2: rgba(110, 190, 255, 0.6);
-  --orb-3: rgba(170, 140, 255, 0.5);
-
   /* 반투명 유리 느낌(위젯 카드, 원형 버튼) */
   --glass-bg: rgba(255, 255, 255, 0.5);
   --glass-border: rgba(255, 255, 255, 0.75);
   --glass-shadow: 0 8px 32px rgba(70, 80, 160, 0.14);
+
+  transition:
+    --c1 1.6s ease,
+    --c2 1.6s ease,
+    --c3 1.6s ease,
+    --o1 1.6s ease,
+    --o2 1.6s ease,
+    --o3 1.6s ease;
 }
 
 @theme inline {
@@ -26,15 +39,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
-.dark {
+.tone-dark {
   --background: #0a0a0a;
   --foreground: #ededed;
-
-  /* 짙은 남색 → 보라 */
-  --bg-grad: linear-gradient(160deg, #0a1030 0%, #171a4c 55%, #2b1a58 100%);
-  --orb-1: rgba(120, 80, 255, 0.35);
-  --orb-2: rgba(40, 110, 255, 0.35);
-  --orb-3: rgba(190, 70, 255, 0.28);
 
   --glass-bg: rgba(255, 255, 255, 0.08);
   --glass-border: rgba(255, 255, 255, 0.16);
@@ -78,8 +85,152 @@ body {
   animation: rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* ───────── 날씨 효과(별·구름·햇빛) ─────────
+   transform/opacity 만 움직여서 그래픽 칩이 처리하므로 가볍다. */
+@keyframes fx-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fx-layer {
+  animation: fx-fade-in 1.5s ease both;
+}
+
+@keyframes fx-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+
+.fx-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgba(255, 255, 255, 0.5);
+  animation: fx-twinkle ease-in-out infinite;
+}
+
+@keyframes fx-drift {
+  from {
+    transform: translateX(-60vw);
+  }
+  to {
+    transform: translateX(110vw);
+  }
+}
+
+/* 흐린 구름: 흐릿한 흰 타원이 아주 천천히 흘러간다. 밝은 배경에서는 더 하얗게, 어두운 배경에서는 은은하게. */
+.fx-cloud {
+  position: absolute;
+  left: 0;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  will-change: transform;
+  animation: fx-drift linear infinite;
+}
+
+.tone-dark .fx-cloud {
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0));
+}
+
+@keyframes fx-sun-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 맑은 낮: 오른쪽 위에서 번지는 아주 은은한 햇빛 */
+.fx-sun {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 88% 6%, rgba(255, 236, 170, 0.5), rgba(255, 236, 170, 0) 46%);
+  animation: fx-sun-breathe 9s ease-in-out infinite;
+}
+
+.tone-dark .fx-sun {
+  background: radial-gradient(circle at 88% 6%, rgba(255, 220, 150, 0.2), rgba(255, 220, 150, 0) 46%);
+}
+
+/* ───────── 홈 꾸미기 시트: 휴대폰은 아래에서, PC는 오른쪽에서 ───────── */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes sheet-down {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes panel-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.settings-sheet[open] {
+  animation: sheet-up 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.settings-sheet[open][data-closing] {
+  animation: sheet-down 220ms ease-in both;
+}
+
+.settings-sheet[open]::backdrop {
+  animation: fx-fade-in 280ms ease both;
+}
+
+@media (min-width: 768px) {
+  .settings-sheet[open] {
+    animation-name: panel-in;
+  }
+  .settings-sheet[open][data-closing] {
+    animation-name: panel-out;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise {
+  :root {
+    transition: none;
+  }
+  .anim-rise,
+  .fx-layer,
+  .settings-sheet[open],
+  .settings-sheet[open]::backdrop {
     animation: none;
   }
 }

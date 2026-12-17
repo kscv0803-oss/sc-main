@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { publishWeather } from '@/lib/weatherCondition'
 import { DustCard, HourlyCard, WeeklyCard } from '@/components/WeatherDetails'
 import {
   buildAdvice,
@@ -69,6 +70,13 @@ export default function WeatherWidget() {
 
   const forecast = forecastState.status === 'ok' ? forecastState.data : null
   const air = airState.status === 'ok' ? airState.data : null
+
+  // 배경 날씨 효과(비·눈·별·구름…)가 같은 날씨를 쓰도록 알려준다.
+  const code = forecast?.current.code
+  const isDay = forecast?.current.isDay
+  useEffect(() => {
+    publishWeather(code === undefined || isDay === undefined ? null : { code, isDay })
+  }, [code, isDay])
 
   if (forecastState.status === 'error' && airState.status === 'error') return null
 

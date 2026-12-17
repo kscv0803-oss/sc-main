@@ -26,6 +26,8 @@ export default function ThemeToggle() {
     } catch {
       // localStorage를 사용할 수 없는 환경에서는 조용히 무시합니다.
     }
+    // 다크 모드에서는 같은 배경색이 더 어두워지고 글자색도 달라지므로 배경을 다시 계산한다.
+    window.scBackground?.refresh()
   }
 
   // 오른쪽 위 작은 원형 버튼: 다크 모드일 땐 해(라이트로), 라이트 모드일 땐 달(다크로)

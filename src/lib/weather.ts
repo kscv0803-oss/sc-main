@@ -56,7 +56,7 @@ export interface DailyItem {
 }
 
 export interface Forecast {
-  current: { temperature: number; icon: string; label: string }
+  current: { temperature: number; icon: string; label: string; code: number; isDay: boolean }
   today: { max: number; min: number; rainProbability: number | null }
   hourly: HourlyItem[]
   daily: DailyItem[]
@@ -120,7 +120,13 @@ export async function fetchForecast(signal: AbortSignal): Promise<Forecast> {
   if (daily.length === 0) throw new Error('forecast: no daily data')
 
   return {
-    current: { temperature: cur.temperature_2m, icon: now.icon, label: now.label },
+    current: {
+      temperature: cur.temperature_2m,
+      icon: now.icon,
+      label: now.label,
+      code: cur.weather_code,
+      isDay: cur.is_day === 1,
+    },
     today: { max: daily[0].max, min: daily[0].min, rainProbability: daily[0].rainProbability },
     hourly,
     daily,

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { backgroundInitScript } from "@/lib/background";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -48,6 +49,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <Script src="/theme-init.js" strategy="beforeInteractive" />
+        {/* 첫 화면을 그리기 전에 배경색·글자색(tone-dark)을 정해서 색이 바뀌며 깜빡이지 않게 한다(theme-init 다음에 실행) */}
+        <Script
+          id="background-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: backgroundInitScript() }}
+        />
         {children}
       </body>
     </html>
