@@ -28,14 +28,15 @@ export default function ThemeToggle() {
     }
   }
 
+  // 오른쪽 위 작은 원형 버튼: 다크 모드일 땐 해(라이트로), 라이트 모드일 땐 달(다크로)
   return (
     <button
       type="button"
       onClick={toggleTheme}
       aria-label={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
-      className="shrink-0 rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-100 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+      className="glass flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-full text-lg transition-transform duration-150 [-webkit-tap-highlight-color:transparent] active:scale-90"
     >
-      {theme === null ? ' ' : theme === 'dark' ? '☀️ 라이트' : '🌙 다크'}
+      {theme === null ? ' ' : theme === 'dark' ? '☀️' : '🌙'}
     </button>
   )
 }
