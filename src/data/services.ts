@@ -38,11 +38,3 @@ export const services: Service[] = [
     gradient: ['#62b8ff', '#2f6bff'],
   },
 ]
-
-// 화면 맨 아래 독(Dock)에 놓을 앱의 id를 순서대로 적습니다.
-const DOCK_IDS = ['ledger', 'ev5', 'notes']
-
-export const dockServices: Service[] = DOCK_IDS.flatMap((id) => {
-  const service = services.find((s) => s.id === id)
-  return service ? [service] : []
-})
