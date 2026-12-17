@@ -32,6 +32,11 @@
     --o3 1.6s ease;
 }
 
+/* 첫 화면 그리는 동안에는 색 전환을 끈다(background.ts 가 붙이고 Backdrop 이 첫 프레임 뒤에 뗀다) */
+:root.bg-init {
+  transition: none;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -83,6 +88,46 @@ body {
 
 .anim-rise {
   animation: rise-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ───────── 아날로그 시계 바늘 ─────────
+   각 바늘이 한 바퀴(초침 60초 / 분침 1시간 / 시침 12시간)를 일정한 속도로 돈다.
+   출발 위치는 컴포넌트가 음수 animation-delay 로 지금 시각에 맞춘다. */
+@keyframes hand-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hand {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: hand-spin linear infinite;
+}
+
+.hand-second {
+  animation-duration: 60s;
+}
+
+.hand-minute {
+  animation-duration: 3600s;
+}
+
+.hand-hour {
+  animation-duration: 43200s;
+}
+
+/* 동작 줄이기: 초침을 숨기고, 분침·시침은 한 칸씩 끊어서 움직인다 */
+@media (prefers-reduced-motion: reduce) {
+  .hand-second {
+    display: none;
+  }
+  .hand-minute {
+    animation-timing-function: steps(60);
+  }
+  .hand-hour {
+    animation-timing-function: steps(720);
+  }
 }
 
 /* ───────── 날씨 효과(별·구름·햇빛) ─────────

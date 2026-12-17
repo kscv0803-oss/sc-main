@@ -58,6 +58,8 @@ interface InstallData {
 // 스프레드·구조분해 같은 문법도 피한다.
 function installBackground(data: InstallData) {
   const root = document.documentElement
+  // 첫 화면에서는 색이 '기본값 → 내 배경'으로 천천히 바뀌어 보이지 않도록 전환을 끈다(Backdrop 이 첫 프레임 뒤에 해제).
+  root.classList.add('bg-init')
 
   function parse(hex: string) {
     return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]

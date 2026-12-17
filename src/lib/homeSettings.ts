@@ -5,17 +5,33 @@ import { HOME_SETTINGS_KEY, type BgChoice } from '@/lib/background'
 
 // "홈 꾸미기" 설정. localStorage(키: HOME_SETTINGS_KEY) 한 곳에 JSON 으로 모아 저장한다(앞으로 설정이 늘면 여기에 추가).
 
+export type ClockStyle = 'digital' | 'analog' | 'calendar'
+
 export interface HomeSettings {
   background: BgChoice
   weatherEffects: boolean
+  clockStyle: ClockStyle
+  /** 오늘의 한 줄 보이기 */
+  quoteVisible: boolean
+  /** 오늘의 한 줄의 한글 해석 보이기 */
+  quoteTranslation: boolean
+  /** 오늘의 정보(일출·일몰, 달, 올해 진행률) 보이기 */
+  infoVisible: boolean
 }
 
 export const DEFAULT_SETTINGS: HomeSettings = {
   background: 'auto',
   weatherEffects: true,
+  clockStyle: 'digital',
+  quoteVisible: true,
+  quoteTranslation: true,
+  infoVisible: true,
 }
 
+const CLOCK_STYLES: ClockStyle[] = ['digital', 'analog', 'calendar']
 const BACKGROUND_IDS: BgChoice[] = ['auto', 'sky', 'sunset', 'forest', 'lavender', 'ocean', 'night']
+
+const bool = (value: unknown, fallback: boolean) => (typeof value === 'boolean' ? value : fallback)
 
 // 저장된 값이 깨졌거나 예전 형식이어도 항목별로 검사해서, 알 수 없는 값은 기본값으로 돌린다.
 export function parseSettings(raw: string | null): HomeSettings {
@@ -26,8 +42,13 @@ export function parseSettings(raw: string | null): HomeSettings {
       background: BACKGROUND_IDS.includes(data?.background as BgChoice)
         ? (data!.background as BgChoice)
         : DEFAULT_SETTINGS.background,
-      weatherEffects:
-        typeof data?.weatherEffects === 'boolean' ? data.weatherEffects : DEFAULT_SETTINGS.weatherEffects,
+      weatherEffects: bool(data?.weatherEffects, DEFAULT_SETTINGS.weatherEffects),
+      clockStyle: CLOCK_STYLES.includes(data?.clockStyle as ClockStyle)
+        ? (data!.clockStyle as ClockStyle)
+        : DEFAULT_SETTINGS.clockStyle,
+      quoteVisible: bool(data?.quoteVisible, DEFAULT_SETTINGS.quoteVisible),
+      quoteTranslation: bool(data?.quoteTranslation, DEFAULT_SETTINGS.quoteTranslation),
+      infoVisible: bool(data?.infoVisible, DEFAULT_SETTINGS.infoVisible),
     }
   } catch {
     return DEFAULT_SETTINGS

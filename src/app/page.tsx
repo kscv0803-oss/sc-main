@@ -2,10 +2,12 @@ import AppIcon from "@/components/AppIcon";
 import AuthProvider from "@/components/AuthProvider";
 import Backdrop from "@/components/Backdrop";
 import Clock from "@/components/Clock";
+import DailyQuote from "@/components/DailyQuote";
 import ProfileButton from "@/components/ProfileButton";
 import SettingsButton from "@/components/SettingsButton";
 import SummaryWidget from "@/components/SummaryWidget";
 import ThemeToggle from "@/components/ThemeToggle";
+import TodayInfo from "@/components/TodayInfo";
 import WeatherEffects from "@/components/WeatherEffects";
 import WeatherWidget from "@/components/WeatherWidget";
 import { services } from "@/data/services";
@@ -30,7 +32,9 @@ export default function Home() {
         {/* 버튼 아래 나머지 영역: 내용이 화면보다 짧으면 세로 가운데로, 길면 그냥 아래로 이어진다 */}
         <div className="flex flex-1 flex-col justify-center gap-6">
           <Clock />
+          <DailyQuote />
           <WeatherWidget />
+          <TodayInfo />
           <SummaryWidget />
 
           {/* 한 줄 4칸, 줄에 4개보다 적으면 가운데로 모인다 */}

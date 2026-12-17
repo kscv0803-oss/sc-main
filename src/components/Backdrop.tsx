@@ -11,6 +11,18 @@ const CHECK_INTERVAL_MS = 60 * 1000
 export default function Backdrop() {
   const [settings] = useHomeSettings()
 
+  // 첫 화면이 그려진 뒤부터 색 전환(1.6초 페이드)을 켠다.
+  useEffect(() => {
+    let second = 0
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => document.documentElement.classList.remove('bg-init'))
+    })
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [])
+
   // 고른 배경이 바뀌었을 때 (다른 탭에서 바꾼 경우 포함)
   useEffect(() => {
     window.scBackground?.refresh()

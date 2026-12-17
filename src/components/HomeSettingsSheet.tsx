@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { usePrefersReducedMotion } from '@/components/WeatherEffects'
 import { PHASES, PRESETS, type BgChoice } from '@/lib/background'
-import { useHomeSettings } from '@/lib/homeSettings'
+import { useHomeSettings, type ClockStyle } from '@/lib/homeSettings'
 
 const CLOSE_ANIMATION_MS = 220
 
@@ -18,6 +18,70 @@ const OPTIONS: { id: BgChoice; name: string; preview: string }[] = [
     preview: `linear-gradient(160deg, ${p.stops[0]}, ${p.stops[1]} 55%, ${p.stops[2]})`,
   })),
 ]
+
+// 시계 스타일 미리보기: 실제 모양을 작게 그린 그림
+function ClockPreview({ style }: { style: ClockStyle }) {
+  if (style === 'digital') return <span className="text-2xl font-light tabular-nums">12:34</span>
+  if (style === 'analog') {
+    return (
+      <svg viewBox="0 0 40 40" className="h-11 w-11" aria-hidden="true">
+        <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.5" />
+        <line x1="20" y1="21" x2="20" y2="10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <line x1="20" y1="21" x2="28" y2="21" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <circle cx="20" cy="20" r="1.6" fill="#ff6b35" />
+      </svg>
+    )
+  }
+  return (
+    <span className="flex flex-col items-center leading-none">
+      <span className="text-[10px] font-semibold text-rose-500 dark:text-rose-300">12월</span>
+      <span className="text-3xl font-light tabular-nums">17</span>
+    </span>
+  )
+}
+
+const CLOCK_OPTIONS: { id: ClockStyle; name: string }[] = [
+  { id: 'digital', name: '숫자' },
+  { id: 'analog', name: '아날로그' },
+  { id: 'calendar', name: '달력' },
+]
+
+// 켜기/끄기 스위치 한 줄
+function SwitchRow({
+  label,
+  description,
+  checked,
+  disabled = false,
+  onChange,
+}: {
+  label: string
+  description?: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className={`flex items-center justify-between gap-4 ${disabled ? 'opacity-60' : 'cursor-pointer'}`}>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-base font-medium">{label}</span>
+        {description && <span className="text-xs text-slate-500 dark:text-white/60">{description}</span>}
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      {/* 스위치 모양 */}
+      <span
+        aria-hidden="true"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-slate-900/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-sky-500 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 peer-focus-visible:ring-offset-2 dark:bg-white/25"
+      />
+    </label>
+  )
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -123,30 +187,69 @@ export default function HomeSettingsSheet({ onClose }: { onClose: () => void }) 
           )}
         </Section>
 
+        <Section title="시계 스타일">
+          <div role="radiogroup" aria-label="시계 스타일" className="grid grid-cols-3 gap-3">
+            {CLOCK_OPTIONS.map((option) => {
+              const selected = settings.clockStyle === option.id
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => update({ clockStyle: option.id })}
+                  className="group flex touch-manipulation flex-col items-center gap-1.5 outline-none [-webkit-tap-highlight-color:transparent]"
+                >
+                  <span
+                    className={`flex h-[76px] w-full items-center justify-center rounded-2xl bg-slate-900/8 text-slate-900 transition-transform duration-150 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-sky-500 dark:bg-white/10 dark:text-white ${
+                      selected ? 'ring-[3px] ring-sky-500' : ''
+                    }`}
+                  >
+                    <ClockPreview style={option.id} />
+                  </span>
+                  <span className={`text-xs ${selected ? 'font-semibold' : 'text-slate-600 dark:text-white/70'}`}>
+                    {option.name}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </Section>
+
         <Section title="효과">
-          <label className="flex cursor-pointer items-center justify-between gap-4">
-            <span className="flex flex-col gap-0.5">
-              <span className="text-base font-medium">날씨 효과</span>
-              <span className="text-xs text-slate-500 dark:text-white/60">
-                {reduced
-                  ? '기기의 "동작 줄이기" 설정 때문에 꺼져 있어요.'
-                  : '비·눈·별·구름이 배경에 은은하게 움직여요.'}
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={settings.weatherEffects && !reduced}
-              disabled={reduced}
-              onChange={(e) => update({ weatherEffects: e.target.checked })}
-              className="peer sr-only"
-            />
-            {/* 스위치 모양 */}
-            <span
-              aria-hidden="true"
-              className="relative h-7 w-12 shrink-0 rounded-full bg-slate-900/20 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-sky-500 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500 peer-focus-visible:ring-offset-2 peer-disabled:opacity-50 dark:bg-white/25"
-            />
-          </label>
+          <SwitchRow
+            label="날씨 효과"
+            description={
+              reduced
+                ? '기기의 "동작 줄이기" 설정 때문에 꺼져 있어요.'
+                : '비·눈·별·구름이 배경에 은은하게 움직여요.'
+            }
+            checked={settings.weatherEffects && !reduced}
+            disabled={reduced}
+            onChange={(checked) => update({ weatherEffects: checked })}
+          />
+        </Section>
+
+        <Section title="보이기">
+          <SwitchRow
+            label="오늘의 한 줄 보이기"
+            description="영어 한 문장이 하루에 하나씩 바뀌어요."
+            checked={settings.quoteVisible}
+            onChange={(checked) => update({ quoteVisible: checked })}
+          />
+          <SwitchRow
+            label="해석 보이기"
+            description="문장 아래에 한글 해석을 보여줘요."
+            checked={settings.quoteTranslation}
+            disabled={!settings.quoteVisible}
+            onChange={(checked) => update({ quoteTranslation: checked })}
+          />
+          <SwitchRow
+            label="오늘의 정보 보이기"
+            description="일출·일몰, 달 모양, 올해 진행률이에요."
+            checked={settings.infoVisible}
+            onChange={(checked) => update({ infoVisible: checked })}
+          />
         </Section>
 
         <p className="mt-auto text-xs text-slate-500 dark:text-white/50">설정은 이 기기에 저장돼요.</p>

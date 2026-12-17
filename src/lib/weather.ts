@@ -18,6 +18,11 @@ const AIR_QUALITY_URL =
   `?latitude=${LATITUDE}&longitude=${LONGITUDE}` +
   '&current=pm10,pm2_5&timezone=Asia%2FSeoul'
 
+const SUN_URL =
+  'https://api.open-meteo.com/v1/forecast' +
+  `?latitude=${LATITUDE}&longitude=${LONGITUDE}` +
+  '&daily=sunrise,sunset&timezone=Asia%2FSeoul&forecast_days=1'
+
 export const REFRESH_INTERVAL_MS = 30 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 8000
 const HOURLY_COUNT = 12
@@ -187,6 +192,24 @@ export function buildAdvice(forecast: Forecast | null, air: AirQuality | null): 
     advice.push('마스크 챙기세요 😷')
   }
   return advice
+}
+
+// ───────────────────────── 일출 · 일몰 ─────────────────────────
+
+export interface SunTimes {
+  /** "07:35" 처럼 한국 시간 24시간제 */
+  sunrise: string
+  sunset: string
+}
+
+export async function fetchSunTimes(signal: AbortSignal): Promise<SunTimes> {
+  const data = await fetchJson(SUN_URL, signal)
+  // Open-Meteo 는 "2026-12-17T07:35" 형태(요청한 시간대 기준)로 준다.
+  const pick = (v: unknown) => (typeof v === 'string' && /T\d{2}:\d{2}/.test(v) ? v.slice(11, 16) : null)
+  const sunrise = pick(data?.daily?.sunrise?.[0])
+  const sunset = pick(data?.daily?.sunset?.[0])
+  if (!sunrise || !sunset) throw new Error('sun: bad response')
+  return { sunrise, sunset }
 }
 
 // ───────────────────────── 공용 ─────────────────────────
