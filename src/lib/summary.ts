@@ -78,54 +78,109 @@ export async function fetchLedgerSummary(supabase: SupabaseClient, today: string
   return { monthExpense, monthIncome, todayExpense, empty: count === 0 }
 }
 
-// ───────────────────────── 차계부 (charging_records) ─────────────────────────
+// ───────────────────────── 차계부 (charging_records / maintenance_records / expense_records) ─────────────────────────
+// 이 세 테이블은 "세션 없는 anon 클라이언트"로 읽어야 한다(getAnonSupabase).
 
 export interface CarSummary {
-  monthCost: number
+  /** 이번 달 충전 비용 합계 */
+  monthChargeCost: number
+  /** 이번 달 충전 횟수 */
+  monthChargeCount: number
   /** 가장 최근 충전 날짜 "YYYY-MM-DD", 기록이 없으면 null */
   lastChargeDate: string | null
+  /** 이번 달 정비 + 기타 지출 합계(없으면 0 → 화면에서 숨김) */
+  monthOtherCost: number
+  /** 충전 기록도 없고 이번 달 정비·기타도 없으면 true → "아직 기록이 없어요" */
   empty: boolean
 }
+
+const sumOf = (rows: Record<string, unknown>[], key: string) =>
+  rows.reduce((sum, r) => sum + (Number(r[key]) || 0), 0)
 
 export async function fetchCarSummary(supabase: SupabaseClient, today: string): Promise<CarSummary> {
   const { start, next } = monthRangeOf(today)
 
-  const [monthResult, lastResult] = await Promise.all([
+  // 이번 달 기록은 많아야 수십 건이라 한 번에(최대 1,000줄) 받는 것으로 충분하다.
+  const [monthCharges, lastCharge, maintenance, expenses] = await Promise.all([
     supabase.from('charging_records').select('cost').gte('date', start).lt('date', next),
     supabase.from('charging_records').select('date').order('date', { ascending: false }).limit(1),
+    supabase.from('maintenance_records').select('cost').gte('date', start).lt('date', next),
+    supabase.from('expense_records').select('amount').gte('date', start).lt('date', next),
   ])
-  if (monthResult.error) throw monthResult.error
-  if (lastResult.error) throw lastResult.error
+  // 충전 기록을 못 읽으면 이 카드는 실패로 본다. 정비·기타는 못 읽어도 그 줄만 빼고 보여준다.
+  if (monthCharges.error) throw monthCharges.error
+  if (lastCharge.error) throw lastCharge.error
 
-  const monthCost = monthResult.data.reduce((sum, r) => sum + (Number(r.cost) || 0), 0)
-  const lastChargeDate = lastResult.data[0]?.date ? String(lastResult.data[0].date).slice(0, 10) : null
-  return { monthCost, lastChargeDate, empty: lastChargeDate === null }
+  const monthOtherCost =
+    (maintenance.error ? 0 : sumOf(maintenance.data, 'cost')) + (expenses.error ? 0 : sumOf(expenses.data, 'amount'))
+  const lastChargeDate = lastCharge.data[0]?.date ? String(lastCharge.data[0].date).slice(0, 10) : null
+
+  return {
+    monthChargeCost: sumOf(monthCharges.data, 'cost'),
+    monthChargeCount: monthCharges.data.length,
+    lastChargeDate,
+    monthOtherCost,
+    empty: lastChargeDate === null && monthOtherCost === 0,
+  }
 }
 
-// ───────────────────────── 노트 (todos) ─────────────────────────
+// ───────────────────────── 노트 (events / todos) ─────────────────────────
 
-export interface TodoSummary {
-  /** 오늘 마감인 할 일 중 아직 안 끝난 개수 */
-  remaining: number
-  /** 그중 위에서 3개의 제목 */
-  titles: string[]
-  /** 오늘 마감인 할 일이 아예 없으면 true → "아직 기록이 없어요" */
+export interface NotesSummary {
+  /** 오늘 일정 개수 */
+  eventCount: number
+  /** 오늘 일정 중 시간 순 위에서 3개 */
+  events: { time: string; title: string }[]
+  /** 안 끝난 할 일 중 마감이 오늘이거나 지난 것의 개수 */
+  todoCount: number
+  /** 오늘 일정도 할 일도 없으면 true → "오늘은 일정이 없어요" */
   empty: boolean
 }
 
-export async function fetchTodoSummary(supabase: SupabaseClient, today: string): Promise<TodoSummary> {
-  const { data, error } = await supabase
-    .from('todos')
-    .select('title, done')
-    .eq('due_date', today)
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: true })
-  if (error) throw error
+/** "YYYY-MM-DD" 의 다음 날 */
+export function nextDayOf(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+}
 
-  const open = data.filter((t) => !t.done)
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+export async function fetchNotesSummary(supabase: SupabaseClient, today: string): Promise<NotesSummary> {
+  // 한국은 서머타임이 없어서 +09:00 고정으로 "오늘 0시 ~ 내일 0시" 를 만든다.
+  const dayStart = `${today}T00:00:00+09:00`
+  const dayEnd = `${nextDayOf(today)}T00:00:00+09:00`
+
+  const [events, todos] = await Promise.all([
+    supabase
+      .from('events')
+      .select('title, starts_at, all_day')
+      .gte('starts_at', dayStart)
+      .lt('starts_at', dayEnd)
+      .order('starts_at', { ascending: true }),
+    // 개수만 필요해서 줄 자체는 받지 않는다(HEAD 요청).
+    supabase
+      .from('todos')
+      .select('title', { count: 'exact', head: true })
+      .or('done.is.false,done.is.null')
+      .lte('due_date', today),
+  ])
+  // 둘 다 못 읽으면 실패, 하나만 못 읽으면 읽은 쪽만 보여준다.
+  if (events.error && todos.error) throw events.error
+
+  const eventRows = events.error ? [] : events.data
+  const todoCount = todos.error ? 0 : (todos.count ?? 0)
   return {
-    remaining: open.length,
-    titles: open.slice(0, 3).map((t) => String(t.title)),
-    empty: data.length === 0,
+    eventCount: eventRows.length,
+    events: eventRows.slice(0, 3).map((e) => ({
+      time: e.all_day ? '종일' : timeFormat.format(new Date(e.starts_at)),
+      title: String(e.title ?? ''),
+    })),
+    todoCount,
+    empty: eventRows.length === 0 && todoCount === 0,
   }
 }

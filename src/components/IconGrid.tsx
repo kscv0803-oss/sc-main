@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import AppIcon from '@/components/AppIcon'
+import { useSummary } from '@/components/SummaryProvider'
 import { services } from '@/data/services'
 import { setIconEditing, useIconEditing, isIconEditing } from '@/lib/iconEdit'
 import { badgeLabel, orderServices } from '@/lib/iconOrder'
@@ -36,6 +37,7 @@ interface Gesture {
 export default function IconGrid() {
   const [settings, update] = useHomeSettings()
   const editing = useIconEditing()
+  const { badges } = useSummary() // 로그인한 사용자의 실제 숫자(예: 노트 = 오늘 일정 + 마감 지난 할 일)
 
   const saved = useMemo(() => orderServices(services, settings.iconOrder), [settings.iconOrder])
   // 끄는 동안에는 화면에서만 바뀌는 임시 순서를 쓰고, 놓을 때 저장한다.
@@ -342,7 +344,7 @@ export default function IconGrid() {
                 delayMs={160 + index * 80}
                 editing={editing}
                 dragging={dragId === id}
-                badge={settings.badgesVisible ? badgeLabel(service.badge) : null}
+                badge={settings.badgesVisible ? badgeLabel((service.badge ?? 0) + (badges[service.id] ?? 0)) : null}
                 wiggleIndex={index}
               />
             </div>

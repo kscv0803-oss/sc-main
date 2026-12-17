@@ -1,18 +1,16 @@
+import type { CardState } from '@/components/SummaryProvider'
 import { services } from '@/data/services'
 import {
   formatDay,
   formatWon,
   type CarSummary,
   type LedgerSummary,
-  type TodoSummary,
+  type NotesSummary,
 } from '@/lib/summary'
-
-export type CardState<T> = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: T }
 
 const urlOf = (id: string) => services.find((s) => s.id === id)?.url ?? '/'
 
 const labelClass = 'text-sm text-slate-600 dark:text-white/70'
-const emptyText = '아직 기록이 없어요'
 
 // 카드 한 장. 누르면 해당 앱으로 이동(같은 화면에서 열려 홈 화면 앱에서도 새 탭이 안 생긴다).
 function Card({
@@ -71,9 +69,11 @@ function Row({ label, value }: { label: string; value: string }) {
 // 상태(불러오는 중 / 실패 / 성공)에 따라 카드 안쪽을 그린다. 실패한 카드만 안내 문구를 보여주고 나머지는 영향이 없다.
 function Body<T extends { empty: boolean }>({
   state,
+  emptyText = '아직 기록이 없어요',
   children,
 }: {
   state: CardState<T>
+  emptyText?: string
   children: (data: T) => React.ReactNode
 }) {
   if (state.status === 'loading') return <Skeleton />
@@ -86,12 +86,12 @@ export default function SummaryCards({
   today,
   ledger,
   car,
-  todos,
+  notes,
 }: {
   today: string
   ledger: CardState<LedgerSummary>
   car: CardState<CarSummary>
-  todos: CardState<TodoSummary>
+  notes: CardState<NotesSummary>
 }) {
   return (
     <div className="flex flex-col gap-3 md:flex-row md:items-stretch">
@@ -111,42 +111,47 @@ export default function SummaryCards({
         <Body state={car}>
           {(d) => (
             <dl className="flex flex-col gap-2">
-              <Row label="이번 달 충전 비용" value={formatWon(d.monthCost)} />
-              <Row
-                label="마지막 충전"
-                value={d.lastChargeDate ? formatDay(d.lastChargeDate, today) : '-'}
-              />
+              <Row label="이번 달 충전 비용" value={formatWon(d.monthChargeCost)} />
+              <Row label="이번 달 충전 횟수" value={`${d.monthChargeCount}회`} />
+              <Row label="마지막 충전" value={d.lastChargeDate ? formatDay(d.lastChargeDate, today) : '-'} />
+              {d.monthOtherCost > 0 && <Row label="정비·기타 비용" value={formatWon(d.monthOtherCost)} />}
             </dl>
           )}
         </Body>
       </Card>
 
       <Card href={urlOf('notes')} icon="📝" title="노트" delayMs={160}>
-        <Body state={todos}>
-          {(d) =>
-            d.remaining === 0 ? (
-              <p className="text-base font-semibold">오늘 할 일을 모두 끝냈어요 🎉</p>
-            ) : (
-              <div className="flex flex-col gap-2">
+        <Body state={notes} emptyText="오늘은 일정이 없어요">
+          {(d) => (
+            <div className="flex flex-col gap-2.5">
+              {d.eventCount > 0 && (
+                <div className="flex flex-col gap-1.5">
+                  <p className={labelClass}>
+                    오늘 일정{' '}
+                    <span className="text-base font-semibold tabular-nums text-slate-900 dark:text-white">
+                      {d.eventCount}개
+                    </span>
+                  </p>
+                  <ul className="flex flex-col gap-1">
+                    {d.events.map((event, i) => (
+                      <li key={i} className="flex gap-2 text-sm">
+                        <span className="w-11 shrink-0 tabular-nums text-slate-500 dark:text-white/60">{event.time}</span>
+                        <span className="min-w-0 truncate">{event.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {d.todoCount > 0 && (
                 <p className={labelClass}>
-                  오늘 남은 할 일{' '}
+                  마감 지난·오늘 할 일{' '}
                   <span className="text-base font-semibold tabular-nums text-slate-900 dark:text-white">
-                    {d.remaining}개
+                    {d.todoCount}개
                   </span>
                 </p>
-                <ul className="flex flex-col gap-1.5">
-                  {d.titles.map((title, i) => (
-                    <li key={i} className="flex gap-2 text-sm">
-                      <span aria-hidden="true" className="text-slate-400 dark:text-white/40">
-                        •
-                      </span>
-                      <span className="min-w-0 truncate">{title}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          }
+              )}
+            </div>
+          )}
         </Body>
       </Card>
     </div>

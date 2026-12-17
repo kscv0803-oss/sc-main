@@ -245,6 +245,12 @@ export default function HomeSettingsSheet({ onClose }: { onClose: () => void }) 
             onChange={(checked) => update({ quoteTranslation: checked })}
           />
           <SwitchRow
+            label="내 데이터 요약 보이기"
+            description="앱 아이콘 아래에 가계부·차계부·노트 요약 카드를 보여줘요."
+            checked={settings.summaryVisible}
+            onChange={(checked) => update({ summaryVisible: checked })}
+          />
+          <SwitchRow
             label="배지 보이기"
             description="아이콘 오른쪽 위에 빨간 숫자(알림 개수)를 보여줘요."
             checked={settings.badgesVisible}

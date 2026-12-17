@@ -19,6 +19,8 @@ export interface HomeSettings {
   infoVisible: boolean
   /** 앱 아이콘 순서(서비스 id 목록). 비어 있으면 기본 순서 */
   iconOrder: string[]
+  /** "내 데이터 요약" 카드 보이기 */
+  summaryVisible: boolean
   /** 아이콘 빨간 숫자 배지 보이기 */
   badgesVisible: boolean
 }
@@ -32,6 +34,7 @@ export const DEFAULT_SETTINGS: HomeSettings = {
   infoVisible: true,
   iconOrder: [],
   badgesVisible: true,
+  summaryVisible: true,
 }
 
 const CLOCK_STYLES: ClockStyle[] = ['digital', 'analog', 'calendar']
@@ -59,6 +62,7 @@ export function parseSettings(raw: string | null): HomeSettings {
         ? data.iconOrder.filter((id): id is string => typeof id === 'string')
         : DEFAULT_SETTINGS.iconOrder,
       badgesVisible: bool(data?.badgesVisible, DEFAULT_SETTINGS.badgesVisible),
+      summaryVisible: bool(data?.summaryVisible, DEFAULT_SETTINGS.summaryVisible),
     }
   } catch {
     return DEFAULT_SETTINGS

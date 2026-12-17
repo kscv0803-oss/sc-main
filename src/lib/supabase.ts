@@ -1,5 +1,5 @@
 import { createBrowserClient } from '@supabase/ssr'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 // 가계부·차계부·노트와 같은 Supabase 프로젝트를 쓴다.
 // 환경변수(NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY)가 없으면
@@ -17,6 +17,25 @@ export function getSupabase(): SupabaseClient | null {
   if (!url || !anonKey) return null
   client ??= createBrowserClient(url, anonKey)
   return client
+}
+
+let anonClient: SupabaseClient | null = null
+
+// 로그인 세션이 없는 "익명(anon) 전용" 클라이언트. 차계부 테이블(charging_records 등)은 user_id 가 없고
+// 접근 정책이 anon 역할에만 열려 있어서, 로그인 세션 토큰을 실어 보내면 오히려 안 보인다.
+// 그래서 세션을 저장하지도, 불러오지도 않고 anon 키만으로 읽는다. (읽기 전용으로만 사용)
+export function getAnonSupabase(): SupabaseClient | null {
+  if (!url || !anonKey) return null
+  anonClient ??= createClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      // 로그인용 클라이언트와 저장소 이름이 겹쳐서 경고가 나지 않게 따로 둔다.
+      storageKey: 'sc-anon-readonly',
+    },
+  })
+  return anonClient
 }
 
 // Supabase 인증 에러를 쉬운 한국어 문구로 바꾼다.
