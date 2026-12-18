@@ -33,10 +33,16 @@ export default function LoginModal({
     setLoading(true)
     try {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-      if (error) setError(toKoreanAuthError(error))
+      if (error) {
+        // 화면에는 쉬운 안내만 보이고, 실제 오류 내용(이메일·비밀번호는 제외)은 콘솔에서 확인할 수 있게 남긴다.
+        console.error('[SC 로그인] 실패', { name: error.name, code: error.code, status: error.status, message: error.message })
+        setError(toKoreanAuthError(error))
+      }
       // 성공하면 AuthProvider 가 로그인 상태를 알아채고 이 창을 닫는다.
     } catch (err) {
-      setError(toKoreanAuthError(err instanceof Error ? err : {}))
+      const e = err as { name?: string; code?: string; status?: number; message?: string } | null
+      console.error('[SC 로그인] 예기치 못한 오류', { name: e?.name, code: e?.code, status: e?.status, message: e?.message })
+      setError(toKoreanAuthError(e ?? {}))
     } finally {
       setLoading(false)
     }
