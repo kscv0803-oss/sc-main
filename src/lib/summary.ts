@@ -127,13 +127,17 @@ export async function fetchCarSummary(supabase: SupabaseClient, today: string): 
 // ───────────────────────── 노트 (events / todos) ─────────────────────────
 
 export interface NotesSummary {
-  /** 오늘 일정 개수 */
+  /** 오늘 일정 개수(여러 날에 걸친 일정 포함) */
   eventCount: number
   /** 오늘 일정 중 시간 순 위에서 3개 */
   events: { time: string; title: string }[]
   /** 안 끝난 할 일 중 마감이 오늘이거나 지난 것의 개수 */
   todoCount: number
-  /** 오늘 일정도 할 일도 없으면 true → "오늘은 일정이 없어요" */
+  /** 일정을 불러오지 못했음("일정이 없어요" 와 구분해서 안내) */
+  eventsFailed: boolean
+  /** 할 일을 불러오지 못했음 */
+  todosFailed: boolean
+  /** 오류 없이 오늘 일정도 할 일도 없을 때만 true → "오늘은 일정이 없어요" */
   empty: boolean
 }
 
@@ -143,6 +147,11 @@ export function nextDayOf(date: string): string {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
+/** 한국 시간 그 날 0시를 UTC ISO 로. 예: "2026-12-18" → "2026-12-17T15:00:00Z" (한국은 서머타임이 없어 +09:00 고정) */
+export function seoulDayStartIso(date: string): string {
+  return new Date(`${date}T00:00:00+09:00`).toISOString().replace('.000Z', 'Z')
+}
+
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Seoul',
   hour: '2-digit',
@@ -150,17 +159,30 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 })
 
+// 읽기 실패 원인을 콘솔에 남긴다(화면에는 쉬운 안내만 보인다).
+function logQueryError(label: string, error: { message?: string; code?: string; details?: string; hint?: string }) {
+  console.error(`[SC] ${label} 조회 실패`, {
+    message: error.message,
+    code: error.code,
+    details: error.details,
+    hint: error.hint,
+  })
+}
+
 export async function fetchNotesSummary(supabase: SupabaseClient, today: string): Promise<NotesSummary> {
-  // 한국은 서머타임이 없어서 +09:00 고정으로 "오늘 0시 ~ 내일 0시" 를 만든다.
-  const dayStart = `${today}T00:00:00+09:00`
-  const dayEnd = `${nextDayOf(today)}T00:00:00+09:00`
+  // 한국 시간 기준 "오늘 0시 ~ 내일 0시" 를 시간대가 확실한 UTC ISO 시각으로 만들어 비교한다(날짜 문자열 비교 안 함).
+  const dayStart = seoulDayStartIso(today)
+  const dayEnd = seoulDayStartIso(nextDayOf(today))
 
   const [events, todos] = await Promise.all([
+    // 오늘과 겹치는 모든 일정: 시작이 내일 0시 전이고, (끝이 오늘 0시 뒤이거나, 시작이 오늘 0시 이후).
+    // → 오늘 시작하는 일정 + 어제 시작해 오늘 이후까지 이어지는 일정(ends_at 이 비어 있으면 시작 시각만 본다).
+    // all_day 로는 걸러내지 않는다(종일/시간 일정 모두 포함).
     supabase
       .from('events')
-      .select('title, starts_at, all_day')
-      .gte('starts_at', dayStart)
+      .select('title, starts_at, ends_at, all_day')
       .lt('starts_at', dayEnd)
+      .or(`ends_at.gt.${dayStart},starts_at.gte.${dayStart}`)
       .order('starts_at', { ascending: true }),
     // 개수만 필요해서 줄 자체는 받지 않는다(HEAD 요청).
     supabase
@@ -169,18 +191,31 @@ export async function fetchNotesSummary(supabase: SupabaseClient, today: string)
       .or('done.is.false,done.is.null')
       .lte('due_date', today),
   ])
-  // 둘 다 못 읽으면 실패, 하나만 못 읽으면 읽은 쪽만 보여준다.
+  if (events.error) logQueryError('노트 일정(events)', events.error)
+  if (todos.error) logQueryError('노트 할 일(todos)', todos.error)
+  // 둘 다 못 읽으면 카드 전체를 "불러오지 못했어요" 로, 하나만 못 읽으면 읽은 쪽은 그대로 보여주고 못 읽은 쪽만 알린다.
   if (events.error && todos.error) throw events.error
 
   const eventRows = events.error ? [] : events.data
   const todoCount = todos.error ? 0 : (todos.count ?? 0)
+  const eventsFailed = Boolean(events.error)
+  const todosFailed = Boolean(todos.error)
+  const dayStartMs = new Date(dayStart).getTime()
+
   return {
     eventCount: eventRows.length,
     events: eventRows.slice(0, 3).map((e) => ({
-      time: e.all_day ? '종일' : timeFormat.format(new Date(e.starts_at)),
+      // 종일은 "종일", 어제 시작해 오늘로 이어지는 일정은 "진행 중", 나머지는 한국 시간 HH:MM
+      time: e.all_day
+        ? '종일'
+        : new Date(e.starts_at).getTime() < dayStartMs
+          ? '진행 중'
+          : timeFormat.format(new Date(e.starts_at)),
       title: String(e.title ?? ''),
     })),
     todoCount,
-    empty: eventRows.length === 0 && todoCount === 0,
+    eventsFailed,
+    todosFailed,
+    empty: !eventsFailed && !todosFailed && eventRows.length === 0 && todoCount === 0,
   }
 }

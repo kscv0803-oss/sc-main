@@ -124,6 +124,7 @@ export default function SummaryCards({
         <Body state={notes} emptyText="오늘은 일정이 없어요">
           {(d) => (
             <div className="flex flex-col gap-2.5">
+              {d.eventsFailed && <p className={labelClass}>일정을 불러오지 못했어요</p>}
               {d.eventCount > 0 && (
                 <div className="flex flex-col gap-1.5">
                   <p className={labelClass}>
@@ -135,13 +136,14 @@ export default function SummaryCards({
                   <ul className="flex flex-col gap-1">
                     {d.events.map((event, i) => (
                       <li key={i} className="flex gap-2 text-sm">
-                        <span className="w-11 shrink-0 tabular-nums text-slate-500 dark:text-white/60">{event.time}</span>
+                        <span className="w-12 shrink-0 tabular-nums text-slate-500 dark:text-white/60">{event.time}</span>
                         <span className="min-w-0 truncate">{event.title}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
+              {d.todosFailed && <p className={labelClass}>할 일을 불러오지 못했어요</p>}
               {d.todoCount > 0 && (
                 <p className={labelClass}>
                   마감 지난·오늘 할 일{' '}
